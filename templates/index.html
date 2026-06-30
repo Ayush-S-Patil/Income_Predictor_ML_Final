@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Adult Income Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #1976D2;
+      --primary-dark: #1565C0;
+      --primary-light: #E3F2FD;
+      --success: #2E7D32;
+      --danger: #C62828;
+      --surface: #FFFFFF;
+      --bg: #F5F7FA;
+      --text-primary: #212121;
+      --text-secondary: #757575;
+      --divider: #E0E0E0;
+      --shadow-1: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.14);
+      --shadow-2: 0 3px 6px rgba(0,0,0,.15), 0 2px 4px rgba(0,0,0,.12);
+      --radius: 8px;
+    }
+
+    body { font-family:'Roboto',sans-serif; background:var(--bg); color:var(--text-primary); min-height:100vh; }
+
+    /* APP BAR */
+    .app-bar {
+      background:var(--primary); color:#fff; padding:0 24px; height:64px;
+      display:flex; align-items:center; gap:16px;
+      box-shadow:var(--shadow-2); position:sticky; top:0; z-index:100;
+    }
+    .app-bar .material-icons { font-size:28px; }
+    .app-bar h1 { font-size:20px; font-weight:500; }
+    .app-bar .badge {
+      margin-left:auto; background:rgba(255,255,255,.18);
+      border-radius:20px; padding:4px 12px; font-size:12px; font-weight:500;
+    }
+
+    /* LAYOUT */
+    .container { max-width:1060px; margin:0 auto; padding:32px 20px 60px; }
+    .page-subtitle { color:var(--text-secondary); font-size:14px; margin-bottom:28px; }
+
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    @media(max-width:700px){ .grid{ grid-template-columns:1fr; } }
+
+    /* CARD */
+    .card { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow-1); padding:24px; }
+    .card-title {
+      display:flex; align-items:center; gap:10px;
+      font-size:16px; font-weight:500; color:var(--primary);
+      margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid var(--divider);
+    }
+    .card-title .material-icons { font-size:20px; }
+
+    /* FORM */
+    .field { margin-bottom:18px; }
+    .field label {
+      display:block; font-size:12px; font-weight:500; color:var(--text-secondary);
+      letter-spacing:.04em; text-transform:uppercase; margin-bottom:6px;
+    }
+    .field input, .field select {
+      width:100%; height:44px; border:1px solid var(--divider); border-radius:6px;
+      padding:0 14px; font-family:'Roboto',sans-serif; font-size:14px;
+      color:var(--text-primary); background:var(--surface); outline:none;
+      transition:border-color .18s, box-shadow .18s; appearance:none;
+    }
+    .field select {
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath fill='%23757575' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+      background-repeat:no-repeat; background-position:right 12px center; padding-right:36px;
+    }
+    .field input:focus, .field select:focus {
+      border-color:var(--primary); box-shadow:0 0 0 3px rgba(25,118,210,.12);
+    }
+    .field input[type="range"] {
+      height:auto; border:none; padding:0; box-shadow:none;
+      accent-color:var(--primary); cursor:pointer;
+    }
+    .range-row { display:flex; align-items:center; gap:12px; }
+    .range-row input[type="range"] { flex:1; }
+    .range-val { min-width:44px; text-align:right; font-size:15px; font-weight:500; color:var(--primary); }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .helper { font-size:12px; color:var(--text-secondary); margin-top:4px; }
+    hr { border:none; border-top:1px solid var(--divider); margin:18px 0; }
+
+    /* BUTTON */
+    .submit-wrap { margin-top:28px; text-align:center; }
+    .btn-predict {
+      background:var(--primary); color:#fff; border:none; border-radius:6px;
+      height:48px; padding:0 40px; font-family:'Roboto',sans-serif; font-size:15px;
+      font-weight:500; letter-spacing:.06em; cursor:pointer;
+      display:inline-flex; align-items:center; gap:10px;
+      box-shadow:var(--shadow-1); transition:background .15s, box-shadow .15s, transform .12s;
+    }
+    .btn-predict:hover { background:var(--primary-dark); box-shadow:var(--shadow-2); transform:translateY(-1px); }
+    .btn-predict:active { transform:translateY(0); }
+    .btn-predict.loading { opacity:.75; pointer-events:none; }
+
+    /* RESULT */
+    #result { display:none; margin-top:28px; border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow-2); }
+    #result.show { display:block; animation:fadeSlide .3s ease; }
+    @keyframes fadeSlide { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+    .result-header { padding:20px 24px; display:flex; align-items:center; gap:16px; }
+    .result-header.high { background:var(--success); color:#fff; }
+    .result-header.low  { background:#37474F; color:#fff; }
+    .result-icon { font-size:40px !important; }
+    .result-title { font-size:13px; font-weight:500; opacity:.85; letter-spacing:.05em; text-transform:uppercase; }
+    .result-label { font-size:28px; font-weight:700; line-height:1.1; }
+    .result-conf { margin-left:auto; text-align:right; }
+    .result-conf .num { font-size:36px; font-weight:700; }
+    .result-conf .lbl { font-size:11px; opacity:.8; }
+
+    .result-body { background:var(--surface); padding:20px 24px; }
+
+    /* PROBABILITY BARS */
+    .prob-row { margin-bottom:14px; }
+    .prob-row:last-child { margin-bottom:0; }
+    .prob-label-row { display:flex; justify-content:space-between; font-size:13px; font-weight:500; margin-bottom:5px; }
+    .prob-bar-track { height:8px; background:var(--divider); border-radius:4px; overflow:hidden; }
+    .prob-bar-fill { height:100%; border-radius:4px; transition:width .6s ease; }
+    .prob-bar-fill.high { background:var(--success); }
+    .prob-bar-fill.low  { background:#607D8B; }
+
+    /* ── SHAP SECTION ── */
+    .shap-section {
+      background:var(--surface);
+      border-top:1px solid var(--divider);
+      padding:20px 24px;
+    }
+    .shap-title {
+      display:flex; align-items:center; gap:8px;
+      font-size:14px; font-weight:500; color:var(--text-primary);
+      margin-bottom:4px;
+    }
+    .shap-title .material-icons { font-size:18px; color:var(--primary); }
+    .shap-subtitle { font-size:12px; color:var(--text-secondary); margin-bottom:16px; }
+
+    .shap-row { margin-bottom:10px; }
+    .shap-row:last-child { margin-bottom:0; }
+
+    .shap-meta {
+      display:flex; justify-content:space-between; align-items:center;
+      margin-bottom:4px;
+    }
+    .shap-feature { font-size:13px; font-weight:500; color:var(--text-primary); }
+    .shap-badge {
+      font-size:11px; font-weight:600; padding:2px 8px; border-radius:12px;
+      display:flex; align-items:center; gap:3px;
+    }
+    .shap-badge.up   { background:#E8F5E9; color:var(--success); }
+    .shap-badge.down { background:#FFEBEE; color:var(--danger); }
+
+    .shap-bar-track { height:6px; background:var(--divider); border-radius:3px; overflow:hidden; }
+    .shap-bar-fill {
+      height:100%; border-radius:3px;
+      transition:width .7s ease;
+    }
+    .shap-bar-fill.up   { background:var(--success); }
+    .shap-bar-fill.down { background:var(--danger); }
+
+    .shap-legend {
+      display:flex; gap:16px; margin-top:14px;
+      padding-top:12px; border-top:1px solid var(--divider);
+    }
+    .legend-item { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary); }
+    .legend-dot { width:10px; height:10px; border-radius:50%; }
+    .legend-dot.up   { background:var(--success); }
+    .legend-dot.down { background:var(--danger); }
+
+    /* SPINNER */
+    .spinner { width:20px; height:20px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    /* TOAST */
+    #toast {
+      position:fixed; bottom:24px; left:50%;
+      transform:translateX(-50%) translateY(80px);
+      background:#323232; color:#fff; padding:12px 20px;
+      border-radius:6px; font-size:14px; transition:transform .25s ease;
+      z-index:999; white-space:nowrap;
+    }
+    #toast.show { transform:translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<header class="app-bar">
+  <span class="material-icons">insights</span>
+  <h1>Adult Income Predictor</h1>
+  <span class="badge">Random Forest · SHAP Explanations</span>
+</header>
+
+<div class="container">
+  <p class="page-subtitle">Fill in the details below to predict whether annual income exceeds $50K — with a full explanation of why.</p>
+
+  <form id="predict-form">
+    <div class="grid">
+
+      <!-- PERSONAL INFO -->
+      <div class="card">
+        <div class="card-title"><span class="material-icons">person</span>Personal Information</div>
+
+        <div class="field">
+          <label>Age</label>
+          <div class="range-row">
+            <input type="range" id="age" min="17" max="90" value="35"
+                   oninput="document.getElementById('age-val').textContent=this.value">
+            <span class="range-val" id="age-val">35</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Gender</label>
+          <select id="gender">
+            {% for g in gender_options %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Race</label>
+          <select id="race">
+            {% for r in race_options %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Native Country</label>
+          <select id="native_country">
+            {% for c in country_options %}<option value="{{ c }}" {% if c=='United-States' %}selected{% endif %}>{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Relationship</label>
+          <select id="relationship">
+            {% for rel in relationship_options %}<option value="{{ rel }}">{{ rel }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Marital Status</label>
+          <select id="marital_status">
+            {% for m in marital_options %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- WORK & EDUCATION -->
+      <div class="card">
+        <div class="card-title"><span class="material-icons">work</span>Work &amp; Education</div>
+
+        <div class="field">
+          <label>Workclass</label>
+          <select id="workclass">
+            {% for w in workclass_options %}<option value="{{ w }}" {% if w=='Private' %}selected{% endif %}>{{ w }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Occupation</label>
+          <select id="occupation">
+            {% for o in occupation_options %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Education Level</label>
+          <select id="educational_num">
+            {% for edu, num in education_map.items() %}<option value="{{ num }}" {% if num==9 %}selected{% endif %}>{{ edu }} ({{ num }})</option>{% endfor %}
+          </select>
+          <p class="helper">Mapped to numeric education level used by the model.</p>
+        </div>
+
+        <div class="field">
+          <label>Hours per Week</label>
+          <div class="range-row">
+            <input type="range" id="hours_per_week" min="1" max="99" value="40"
+                   oninput="document.getElementById('hours-val').textContent=this.value">
+            <span class="range-val" id="hours-val">40</span>
+          </div>
+        </div>
+
+        <hr/>
+
+        <div class="two-col">
+          <div class="field">
+            <label>Capital Gain ($)</label>
+            <input type="number" id="capital_gain" value="0" min="0"/>
+          </div>
+          <div class="field">
+            <label>Capital Loss ($)</label>
+            <input type="number" id="capital_loss" value="0" min="0"/>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="submit-wrap">
+      <button type="submit" class="btn-predict" id="predict-btn">
+        <span class="material-icons" id="btn-icon">auto_graph</span>
+        <span id="btn-text">Predict Income</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- RESULT -->
+  <div id="result">
+    <div class="result-header" id="result-header">
+      <span class="material-icons result-icon" id="result-icon"></span>
+      <div>
+        <div class="result-title">Predicted Income</div>
+        <div class="result-label" id="result-label"></div>
+      </div>
+      <div class="result-conf">
+        <div class="num" id="result-conf-num"></div>
+        <div class="lbl">Confidence</div>
+      </div>
+    </div>
+
+    <!-- PROBABILITY BARS -->
+    <div class="result-body">
+      <div class="prob-row">
+        <div class="prob-label-row"><span>Income &gt;50K</span><span id="prob-high-text"></span></div>
+        <div class="prob-bar-track"><div class="prob-bar-fill high" id="prob-high-bar" style="width:0%"></div></div>
+      </div>
+      <div class="prob-row">
+        <div class="prob-label-row"><span>Income ≤50K</span><span id="prob-low-text"></span></div>
+        <div class="prob-bar-track"><div class="prob-bar-fill low" id="prob-low-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- SHAP EXPLANATION -->
+    <div class="shap-section">
+      <div class="shap-title">
+        <span class="material-icons">psychology</span>
+        Why did the model predict this?
+      </div>
+      <p class="shap-subtitle">Top factors that pushed the prediction up ↑ (toward &gt;50K) or down ↓ (toward ≤50K)</p>
+      <div id="shap-rows"></div>
+      <div class="shap-legend">
+        <div class="legend-item"><div class="legend-dot up"></div> Pushes toward &gt;50K</div>
+        <div class="legend-item"><div class="legend-dot down"></div> Pushes toward ≤50K</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const form = document.getElementById("predict-form");
+  const btn  = document.getElementById("predict-btn");
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3000);
+  }
+
+  function renderShap(shapData) {
+    const container = document.getElementById("shap-rows");
+    container.innerHTML = "";
+
+    shapData.forEach(item => {
+      const sign   = item.direction === "up" ? "+" : "−";
+      const cls    = item.direction;
+      const arrow  = item.direction === "up" ? "▲" : "▼";
+
+      container.innerHTML += `
+        <div class="shap-row">
+          <div class="shap-meta">
+            <span class="shap-feature">${item.feature}</span>
+            <span class="shap-badge ${cls}">${arrow} ${sign}${Math.abs(item.value).toFixed(3)}</span>
+          </div>
+          <div class="shap-bar-track">
+            <div class="shap-bar-fill ${cls}" style="width:0%" data-pct="${item.pct}"></div>
+          </div>
+        </div>`;
+    });
+
+    // Animate bars after a tick
+    requestAnimationFrame(() => {
+      document.querySelectorAll(".shap-bar-fill[data-pct]").forEach(el => {
+        el.style.width = el.dataset.pct + "%";
+      });
+    });
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    btn.classList.add("loading");
+    document.getElementById("btn-icon").style.display = "none";
+    document.getElementById("btn-text").textContent = "Predicting…";
+    const spinner = document.createElement("div");
+    spinner.className = "spinner"; spinner.id = "spinner";
+    btn.prepend(spinner);
+
+    const payload = {
+      age:             document.getElementById("age").value,
+      gender:          document.getElementById("gender").value,
+      race:            document.getElementById("race").value,
+      native_country:  document.getElementById("native_country").value,
+      relationship:    document.getElementById("relationship").value,
+      marital_status:  document.getElementById("marital_status").value,
+      workclass:       document.getElementById("workclass").value,
+      occupation:      document.getElementById("occupation").value,
+      educational_num: document.getElementById("educational_num").value,
+      hours_per_week:  document.getElementById("hours_per_week").value,
+      capital_gain:    document.getElementById("capital_gain").value,
+      capital_loss:    document.getElementById("capital_loss").value,
+    };
+
+    try {
+      const resp = await fetch("/predict", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (data.error) { showToast("Error: " + data.error); return; }
+
+      // Prediction header
+      const isHigh = data.prediction === 1;
+      document.getElementById("result-header").className = "result-header " + (isHigh ? "high" : "low");
+      document.getElementById("result-icon").textContent  = isHigh ? "trending_up" : "trending_flat";
+      document.getElementById("result-label").textContent = data.label;
+      document.getElementById("result-conf-num").textContent = data.confidence + "%";
+
+      // Probability bars
+      document.getElementById("prob-high-text").textContent = data.prob_high + "%";
+      document.getElementById("prob-low-text").textContent  = data.prob_low  + "%";
+      document.getElementById("prob-high-bar").style.width  = data.prob_high + "%";
+      document.getElementById("prob-low-bar").style.width   = data.prob_low  + "%";
+
+      // SHAP chart
+      renderShap(data.shap);
+
+      // Show result with animation
+      const r = document.getElementById("result");
+      r.classList.remove("show");
+      void r.offsetWidth;
+      r.classList.add("show");
+
+    } catch (err) {
+      showToast("Network error – is Flask running?");
+    } finally {
+      btn.classList.remove("loading");
+      document.getElementById("btn-icon").style.display = "";
+      document.getElementById("btn-text").textContent = "Predict Income";
+      const sp = document.getElementById("spinner");
+      if (sp) sp.remove();
+    }
+  });
+</script>
+</body>
+</html>

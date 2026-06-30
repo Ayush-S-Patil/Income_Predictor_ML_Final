@@ -1,0 +1,7 @@
+model.pkl
+columns.pkl
+
+*.pkl
+
+.venv/
+__pycache__/
